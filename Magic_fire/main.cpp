@@ -2,6 +2,16 @@
 #include <iostream>
 #include "muParser.h"
 
+struct Obstacle {
+	Rectangle rect;   // Координаты и размер (X, Y, ширина, высота)
+	Color color;      // 
+	bool isActive;    // Активна ли стена на текущем уровне
+};
+
+struct level {
+	Vector2 goblinStartPos;
+	int activeWallsCount;
+};
 using namespace std;
 // перечисление игровых экранов
 enum GameScreen {MENU,MODE_SELECT,SETTINGS,GAMEPLAY,DIALOGE_SCENE,SHOOTING_GUIDE};
@@ -42,6 +52,7 @@ int main()
 	float goblinScale = 0.13f;
 	float ballScale = 0.25f;
 	bool goblinAlive = true;
+	bool levelCompleted = false;
 	int score = 0;
 
 	Texture2D goblinTex = LoadTexture("assets/gob1.png");
@@ -61,10 +72,10 @@ int main()
 	float currentX = 0;
 	mu::Parser parser;
 	double x_val = 0.0;
+	parser.DefineVar("x", &x_val);
 	double mathY = 0.0;
 	float flashTimer = 0.0f;
 	bool justActivated = false;
-	parser.DefineVar("x", &x_val);
 	float currentBallRadius = 0.0f;
 	float actualGoblinRadius = 0.0f;
 	Vector2 trail[500]; 
@@ -72,16 +83,33 @@ int main()
 
 	int currentlevel = 1;// переменная уровня
 
+	//препятствия
+	Obstacle walls[2];
 
+	walls[0] = { { 200,0,1800,50 }, DARKGRAY,false }; // потолок
+	walls[1] = { { 200,1000,1800,50 }, DARKGRAY,false }; // пол
+
+	//уровни
+	level stage[2] = {
+		{ { 1200, 400 } ,2},
+		{ { 1600, 300 } ,2}
+	};
 	while (!WindowShouldClose()){
 		Vector2 mousepoint = GetMousePosition();
 		if (currentScreen == MENU) {
 			if (CheckCollisionPointRec(mousepoint, playBtnRect) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
 				if (EducationCompleted == false) {
 					currentScreen = GAMEPLAY;
-					goblinAlive = true;
+					currentlevel = 0;
 					score = 0;
-					
+					goblinPos = stage[currentlevel].goblinStartPos;
+					goblinAlive = true;
+					isFlying = false;
+					levelCompleted = false;
+					trailCount = 0;
+					for (int i = 0; i < 2; i++) {
+						walls[i].isActive = (i < stage[currentlevel].activeWallsCount);
+					}
 				}
 				
 					
@@ -196,7 +224,7 @@ int main()
 				}
 
 
-				// --- ПРОВЕРКА ПОПАДАНИЯ ---
+				// ПРОВЕРКА ПОПАДАНИЯ
 				// Если гоблин жив и шарик коснулся его
 				currentBallRadius = (fireball.height * ballScale) / 2.0f;
 				actualGoblinRadius = (goblinTex.height * goblinScale) / 2.0f;
@@ -204,11 +232,51 @@ int main()
 					goblinAlive = false; // Гоблин убит
 					isFlying = false; // Шарик останавливается
 					score += 100; // + очки
+					levelCompleted = true;
 				}
 
 				// Если улетел за экран — останавливаем
 				if (ballPos.x > 1920 || ballPos.y < 0) {
 					isFlying = false;
+				}
+
+				// Проверка столкновения со стеной
+
+				for (int i = 0; i < 2; i++) {
+					// Если стена активна И шарик пересекся с её прямоугольником
+					if (walls[i].isActive && CheckCollisionCircleRec(ballPos, currentBallRadius, walls[i].rect)) {
+						isFlying = false; // Шарик останавливается (взрывается)
+						TraceLog(LOG_INFO, "BAM! Ball hit the wall.");
+						// Тут в будущем можно добавить эффект взрыва
+					}
+				}
+				
+
+			}
+
+			// Если уровень пройден и игрок нажал Enter
+			if (levelCompleted && IsKeyPressed(KEY_F)) {
+				levelCompleted = false; // Сбрасываем флаг
+				currentlevel++;         // Переходим на следующий уровень
+
+				// Если уровни закончились (у нас их 2: индексы 0 и 1)
+				if (currentlevel >= 2) {
+					currentScreen = MENU; // Возвращаемся на первый (или можно выйти в меню)
+				}
+				else {
+					// Загружаем новый уровень
+					goblinPos = stage[currentlevel].goblinStartPos;
+					goblinAlive = true;
+					isFlying = false;
+					score = 0;
+					isTyping = false;
+					letterCount = 0;
+					formula[0] = '\0';
+					trailCount = 0;
+
+					for (int i = 0; i < 2; i++) {
+						walls[i].isActive = (i < stage[currentlevel].activeWallsCount);
+					}
 				}
 			}
 			// Уменьшаем таймер вспышки каждый кадр
@@ -293,6 +361,15 @@ int main()
 				{ 0, 0 },
 				0.0f,
 				WHITE);
+
+			// рисуем стены
+			for (int i = 0; i < 2; i++) {
+				if (walls[i].isActive) {
+					DrawRectangleRec(walls[i].rect, walls[i].color);
+					DrawRectangleLinesEx(walls[i].rect, 3, BLACK); // Контур для красоты
+				}
+			}
+
 			DrawRectangle(100, 900, 600, 60, LIGHTGRAY);
 			DrawRectangleLines(100, 900, 600, 60, DARKGRAY);
 			// 1. Рисуем книгу (точка старта startPos)
@@ -364,7 +441,22 @@ int main()
 			}
 
 			// Рисуем счет
-			DrawText(TextFormat("SCORE: %i", score), 20, 30, 30, BLACK);
+			DrawText(TextFormat("SCORE: %i", score), 20, 30, 30, RED);
+
+			// Если уровень пройден — рисуем полупрозрачный экран и текст
+			if (levelCompleted) {
+				// Затемняем экран
+				DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.7f));
+
+				// Рисуем текст
+				const char* winText = "LEVEL COMPLETE!";
+				Vector2 winSize = MeasureTextEx(titleFont, winText, 80, 2);
+				DrawTextEx(titleFont, winText, { (GetScreenWidth() - winSize.x) / 2, 400 }, 80, 2, { 255, 200, 50, 255 });
+
+				const char* nextText = "Press F to continue";
+				Vector2 nextSize = MeasureTextEx(textFont, nextText, 40, 1);
+				DrawTextEx(textFont, nextText, { (GetScreenWidth() - nextSize.x) / 2, 550 }, 40, 1, RAYWHITE);
+			}
 
 			
 		}
