@@ -1,6 +1,8 @@
 #include "raylib.h"
 #include <iostream>
+#include <cmath>
 #include "muParser.h"
+
 
 struct Obstacle {
 	Rectangle rect;   // Координаты и размер (X, Y, ширина, высота)
@@ -84,15 +86,18 @@ int main()
 	int currentlevel = 1;// переменная уровня
 
 	//препятствия
-	Obstacle walls[2];
+	Obstacle walls[4];
 
 	walls[0] = { { 200,0,1800,50 }, DARKGRAY,false }; // потолок
 	walls[1] = { { 200,1000,1800,50 }, DARKGRAY,false }; // пол
-
+	walls[2] = { { 500,300,20,50 }, DARKGRAY,false }; // стена, отступ х от левого края, отсуп У от верха, ширина, высота
+	walls[3] = { { 500,800,20,50 }, DARKGRAY,false };
 	//уровни
-	level stage[2] = {
-		{ { 1200, 400 } ,2},
-		{ { 1600, 300 } ,2}
+	level stage[4] = {
+		{ { 1200, 400 } ,0},
+		{ { 1600, 300 } ,2},
+		{ { 1600, 300 } ,3},
+		{ { 1400, 200 } ,4}
 	};
 	while (!WindowShouldClose()){
 		Vector2 mousepoint = GetMousePosition();
@@ -107,7 +112,7 @@ int main()
 					isFlying = false;
 					levelCompleted = false;
 					trailCount = 0;
-					for (int i = 0; i < 2; i++) {
+					for (int i = 0; i < 4; i++) {
 						walls[i].isActive = (i < stage[currentlevel].activeWallsCount);
 					}
 				}
@@ -242,7 +247,7 @@ int main()
 
 				// Проверка столкновения со стеной
 
-				for (int i = 0; i < 2; i++) {
+				for (int i = 0; i < 4; i++) {
 					// Если стена активна И шарик пересекся с её прямоугольником
 					if (walls[i].isActive && CheckCollisionCircleRec(ballPos, currentBallRadius, walls[i].rect)) {
 						isFlying = false; // Шарик останавливается (взрывается)
@@ -260,7 +265,7 @@ int main()
 				currentlevel++;         // Переходим на следующий уровень
 
 				// Если уровни закончились (у нас их 2: индексы 0 и 1)
-				if (currentlevel >= 2) {
+				if (currentlevel >= 4) {
 					currentScreen = MENU; // Возвращаемся на первый (или можно выйти в меню)
 				}
 				else {
@@ -274,7 +279,7 @@ int main()
 					formula[0] = '\0';
 					trailCount = 0;
 
-					for (int i = 0; i < 2; i++) {
+					for (int i = 0; i < 4; i++) {
 						walls[i].isActive = (i < stage[currentlevel].activeWallsCount);
 					}
 				}
@@ -363,7 +368,7 @@ int main()
 				WHITE);
 
 			// рисуем стены
-			for (int i = 0; i < 2; i++) {
+			for (int i = 0; i < 4; i++) {
 				if (walls[i].isActive) {
 					DrawRectangleRec(walls[i].rect, walls[i].color);
 					DrawRectangleLinesEx(walls[i].rect, 3, BLACK); // Контур для красоты
@@ -409,6 +414,7 @@ int main()
 			}
 
 			if (isFlying) {
+				
 				float scale = 0.2f;//размер шара
 				float frameWidth = (float)fireball.width / MAX_frames; //вырезает нужный кадр из списка спрайтов
 				Rectangle sourceRec = { currentFrame * frameWidth,0,frameWidth,(float)fireball.height };
