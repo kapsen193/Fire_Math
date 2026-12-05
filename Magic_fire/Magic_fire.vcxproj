@@ -173,6 +173,7 @@
   <ItemGroup>
     <Image Include="..\x64\Debug\fireball_spritelist.png" />
     <Image Include="assets\bg2.png" />
+    <Image Include="assets\choose_bg.png" />
     <Image Include="assets\gamebg.png" />
     <Image Include="assets\gob1.png" />
     <Image Include="x64\Debug\assets\bg1.png" />

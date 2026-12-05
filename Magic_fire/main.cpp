@@ -45,7 +45,7 @@ void LoadLevel(int lvl,
 
 using namespace std;
 // перечисление игровых экранов
-enum GameScreen {MENU,SETTINGS,GAMEPLAY,};
+enum GameScreen {MENU,SETTINGS,GAMEPLAY};
 int main()  
 {	
 	SetConfigFlags(FLAG_WINDOW_RESIZABLE);
@@ -290,7 +290,7 @@ int main()
 				else {
 					// Загружаем новый уровень
 					currentScreen = GAMEPLAY;
-					currentlevel = 0;
+					
 					LoadLevel(currentlevel, stage, walls,
 						goblinPos, goblinAlive, isFlying, levelCompleted,
 						isTyping, letterCount, formula, trailCount, score);
