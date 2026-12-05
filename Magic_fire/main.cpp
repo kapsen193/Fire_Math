@@ -2,7 +2,7 @@
 #include <iostream>
 #include <cmath>
 #include "muParser.h"
-
+#include <vector>
 
 struct Obstacle {
 	Rectangle rect;   // Координаты и размер (X, Y, ширина, высота)
@@ -12,13 +12,14 @@ struct Obstacle {
 
 struct level {
 	Vector2 goblinStartPos;
-	int activeWallsCount;
+	std::vector<int> activeWallIndices; // Список номеров включенных стен
 };
 
 void LoadLevel(int lvl,
 	const level* stage,
 	Obstacle* walls,
 	Vector2& goblinPos,
+	int maxWalls,
 	bool& goblinAlive,
 	bool& isFlying,
 	bool& levelCompleted,
@@ -38,8 +39,16 @@ void LoadLevel(int lvl,
 	trailCount = 0;
 	score = 0;
 
-	for (int i = 0; i < 5; i++) {
-		walls[i].isActive = (i < stage[lvl].activeWallsCount);
+	// 1. Сначала выключаем ВСЕ стены
+	for (int i = 0; i < maxWalls; i++) {
+		walls[i].isActive = false;
+	}
+
+	// 2. Включаем только те, что перечислены в уровне
+	for (int wallIndex : stage[lvl].activeWallIndices) {
+		if (wallIndex >= 0 && wallIndex < maxWalls) {
+			walls[wallIndex].isActive = true;
+		}
 	}
 }
 
@@ -121,14 +130,14 @@ int main()
 	walls[1] = { { 200,1000,1800,50 }, DARKGRAY,false }; // пол
 	walls[2] = { { 500,300,20,50 }, DARKGRAY,false }; // стена, отступ х от левого края, отсуп У от верха, ширина, высота
 	walls[3] = { { 500,800,20,50 }, DARKGRAY,false };
-	walls[4] = { { 800,500,20,100 }, DARKGRAY,false };
+	walls[4] = { { 500,500,20,50 }, DARKGRAY,false };
 	//уровни
 	level stage[5] = {
-		{ { 1200, 400 } ,0},
-		{ { 1600, 300 } ,2},
-		{ { 1600, 300 } ,3},
-		{ { 1400, 200 } ,4},
-		{ { 1000, 500 } ,4}
+		{ { 1200, 400 } ,{} },
+		{ { 1600, 300 } ,{0,1 } },
+		{ { 1600, 300 } ,{0,1,2 } },
+		{ { 1400, 200 } ,{2,3 } },
+		{ { 1000, 500 } ,{2,3,4 } }
 	};
 	while (!WindowShouldClose()){
 		Vector2 mousepoint = GetMousePosition();
@@ -136,8 +145,8 @@ int main()
 			if (CheckCollisionPointRec(mousepoint, playBtnRect) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
 				currentScreen = GAMEPLAY;
 				currentlevel = 0;
-				LoadLevel(currentlevel, stage, walls,
-					goblinPos, goblinAlive, isFlying, levelCompleted,
+				LoadLevel(currentlevel, stage, walls, goblinPos,
+					5, goblinAlive, isFlying, levelCompleted,
 					isTyping, letterCount, formula, trailCount, score);
 				}
 				
@@ -291,8 +300,8 @@ int main()
 					// Загружаем новый уровень
 					currentScreen = GAMEPLAY;
 					
-					LoadLevel(currentlevel, stage, walls,
-						goblinPos, goblinAlive, isFlying, levelCompleted,
+					LoadLevel(currentlevel, stage, walls, goblinPos,
+						5, goblinAlive, isFlying, levelCompleted,
 						isTyping, letterCount, formula, trailCount, score);
 				}
 			}
