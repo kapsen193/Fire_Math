@@ -6,7 +6,7 @@
 
 struct Obstacle {
 	Rectangle rect;   // Координаты и размер (X, Y, ширина, высота)
-	Color color;      // 
+	Color color;      
 	bool isActive;    // Активна ли стена на текущем уровне
 };
 
@@ -14,9 +14,38 @@ struct level {
 	Vector2 goblinStartPos;
 	int activeWallsCount;
 };
+
+void LoadLevel(int lvl,
+	const level* stage,
+	Obstacle* walls,
+	Vector2& goblinPos,
+	bool& goblinAlive,
+	bool& isFlying,
+	bool& levelCompleted,
+	bool& isTyping,
+	int& letterCount,
+	char* formula,
+	int& trailCount,
+	int& score)
+{
+	goblinPos = stage[lvl].goblinStartPos;
+	goblinAlive = true;
+	isFlying = false;
+	levelCompleted = false;
+	isTyping = false;
+	letterCount = 0;
+	formula[0] = '\0';
+	trailCount = 0;
+	score = 0;
+
+	for (int i = 0; i < 5; i++) {
+		walls[i].isActive = (i < stage[lvl].activeWallsCount);
+	}
+}
+
 using namespace std;
 // перечисление игровых экранов
-enum GameScreen {MENU,MODE_SELECT,SETTINGS,GAMEPLAY,DIALOGE_SCENE,SHOOTING_GUIDE};
+enum GameScreen {MENU,SETTINGS,GAMEPLAY,};
 int main()  
 {	
 	SetConfigFlags(FLAG_WINDOW_RESIZABLE);
@@ -38,13 +67,13 @@ int main()
 	Texture2D bgdial = LoadTexture("assets/bgdial.png");
 	Texture2D gamebg = LoadTexture("assets/gamebg.png");
 	//прогресс обучения
-	bool EducationCompleted = false;
-	int dialoge_step = 0;
-	const char* dialogeTexts[] = {
-		"Hello, my young wizard",
-		"Use fireball",
-		"I have new mission for you",
-	};
+	//bool EducationCompleted = false;
+	//int dialoge_step = 0;
+	//const char* dialogeTexts[] = {
+	//	"Hello, my young wizard",
+	//	"Use fireball",
+	//	"I have new mission for you",
+	//};
 	//переменные для геймплея
 	char formula[256] = "\0";
 	int letterCount = 0;
@@ -86,46 +115,36 @@ int main()
 	int currentlevel = 1;// переменная уровня
 
 	//препятствия
-	Obstacle walls[4];
+	Obstacle walls[5];
 
 	walls[0] = { { 200,0,1800,50 }, DARKGRAY,false }; // потолок
 	walls[1] = { { 200,1000,1800,50 }, DARKGRAY,false }; // пол
 	walls[2] = { { 500,300,20,50 }, DARKGRAY,false }; // стена, отступ х от левого края, отсуп У от верха, ширина, высота
 	walls[3] = { { 500,800,20,50 }, DARKGRAY,false };
+	walls[4] = { { 800,500,20,100 }, DARKGRAY,false };
 	//уровни
-	level stage[4] = {
+	level stage[5] = {
 		{ { 1200, 400 } ,0},
 		{ { 1600, 300 } ,2},
 		{ { 1600, 300 } ,3},
-		{ { 1400, 200 } ,4}
+		{ { 1400, 200 } ,4},
+		{ { 1000, 500 } ,4}
 	};
 	while (!WindowShouldClose()){
 		Vector2 mousepoint = GetMousePosition();
 		if (currentScreen == MENU) {
 			if (CheckCollisionPointRec(mousepoint, playBtnRect) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
-				if (EducationCompleted == false) {
-					currentScreen = GAMEPLAY;
-					currentlevel = 0;
-					score = 0;
-					goblinPos = stage[currentlevel].goblinStartPos;
-					goblinAlive = true;
-					isFlying = false;
-					levelCompleted = false;
-					trailCount = 0;
-					for (int i = 0; i < 4; i++) {
-						walls[i].isActive = (i < stage[currentlevel].activeWallsCount);
-					}
+				currentScreen = GAMEPLAY;
+				currentlevel = 0;
+				LoadLevel(currentlevel, stage, walls,
+					goblinPos, goblinAlive, isFlying, levelCompleted,
+					isTyping, letterCount, formula, trailCount, score);
 				}
 				
 					
-		}
+		
 			if (CheckCollisionPointRec(mousepoint, settingsBtnRect) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
 				currentScreen = SETTINGS;
-			}
-		}
-		else if (currentScreen == MODE_SELECT) {
-			if (IsKeyPressed(KEY_ESCAPE)) {
-				currentScreen = MENU;
 			}
 		}
 		else if (currentScreen == SETTINGS) {
@@ -243,14 +262,15 @@ int main()
 				// Если улетел за экран — останавливаем
 				if (ballPos.x > 1920 || ballPos.y < 0) {
 					isFlying = false;
+					TraceLog(LOG_INFO, "OOOPss");
 				}
 
 				// Проверка столкновения со стеной
 
-				for (int i = 0; i < 4; i++) {
+				for (int i = 0; i < 5; i++) {
 					// Если стена активна И шарик пересекся с её прямоугольником
 					if (walls[i].isActive && CheckCollisionCircleRec(ballPos, currentBallRadius, walls[i].rect)) {
-						isFlying = false; // Шарик останавливается (взрывается)
+						isFlying = false; // Шарик останавливается 
 						TraceLog(LOG_INFO, "BAM! Ball hit the wall.");
 						// Тут в будущем можно добавить эффект взрыва
 					}
@@ -261,27 +281,19 @@ int main()
 
 			// Если уровень пройден и игрок нажал Enter
 			if (levelCompleted && IsKeyPressed(KEY_F)) {
-				levelCompleted = false; // Сбрасываем флаг
 				currentlevel++;         // Переходим на следующий уровень
 
-				// Если уровни закончились (у нас их 2: индексы 0 и 1)
-				if (currentlevel >= 4) {
+				// Если уровни закончились 
+				if (currentlevel >= 5) {
 					currentScreen = MENU; // Возвращаемся на первый (или можно выйти в меню)
 				}
 				else {
 					// Загружаем новый уровень
-					goblinPos = stage[currentlevel].goblinStartPos;
-					goblinAlive = true;
-					isFlying = false;
-					score = 0;
-					isTyping = false;
-					letterCount = 0;
-					formula[0] = '\0';
-					trailCount = 0;
-
-					for (int i = 0; i < 4; i++) {
-						walls[i].isActive = (i < stage[currentlevel].activeWallsCount);
-					}
+					currentScreen = GAMEPLAY;
+					currentlevel = 0;
+					LoadLevel(currentlevel, stage, walls,
+						goblinPos, goblinAlive, isFlying, levelCompleted,
+						isTyping, letterCount, formula, trailCount, score);
 				}
 			}
 			// Уменьшаем таймер вспышки каждый кадр
@@ -328,16 +340,7 @@ int main()
 			DrawTextEx(textFont, play, { (1920 - playSize.x) / 2.0f + 12, 650 }, 50, 1, playColor);
 			DrawTextEx(textFont, set, { (1920 - setSize.x) / 2.0f + 12,700 }, 50, 1, setColor);
 		}
-		else if (currentScreen == DIALOGE_SCENE) {
-			DrawTexturePro(
-				bgdial,
-				{ 0, 0, (float)bgdial.width, (float)bgdial.height },
-				{ 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() },
-				{ 0, 0 },
-				0.0f,
-				WHITE);
-			DrawText("WRITE A MATH FUNCTION TO SHOT", 560, 400, 30, DARKPURPLE);
-		}
+		
 		else if (currentScreen == SETTINGS) {
 			DrawTexturePro(
 				bgset,
@@ -368,7 +371,7 @@ int main()
 				WHITE);
 
 			// рисуем стены
-			for (int i = 0; i < 4; i++) {
+			for (int i = 0; i < 5; i++) {
 				if (walls[i].isActive) {
 					DrawRectangleRec(walls[i].rect, walls[i].color);
 					DrawRectangleLinesEx(walls[i].rect, 3, BLACK); // Контур для красоты
@@ -377,7 +380,7 @@ int main()
 
 			DrawRectangle(100, 900, 600, 60, LIGHTGRAY);
 			DrawRectangleLines(100, 900, 600, 60, DARKGRAY);
-			// 1. Рисуем книгу (точка старта startPos)
+			// Рисуем книгу (точка старта startPos)
 			DrawRectangle(startPos.x - 40, startPos.y - 20, 80, 60, DARKBROWN);
 			DrawRectangle(startPos.x - 35, startPos.y - 15, 70, 50, BEIGE);
 			DrawLine(startPos.x, startPos.y - 15, startPos.x, startPos.y + 35, LIGHTGRAY);
@@ -415,7 +418,6 @@ int main()
 
 			if (isFlying) {
 				
-				float scale = 0.2f;//размер шара
 				float frameWidth = (float)fireball.width / MAX_frames; //вырезает нужный кадр из списка спрайтов
 				Rectangle sourceRec = { currentFrame * frameWidth,0,frameWidth,(float)fireball.height };
 				DrawTexturePro(fireball, sourceRec,
