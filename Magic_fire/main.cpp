@@ -124,20 +124,31 @@ int main()
 	int currentlevel = 1;// переменная уровня
 
 	//препятствия
-	Obstacle walls[5];
-
+	Obstacle walls[10];
+	// отступ х от левого края, отсуп У от верха, ширина, высота
 	walls[0] = { { 200,0,1800,50 }, DARKGRAY,false }; // потолок
 	walls[1] = { { 200,1000,1800,50 }, DARKGRAY,false }; // пол
-	walls[2] = { { 500,300,20,50 }, DARKGRAY,false }; // стена, отступ х от левого края, отсуп У от верха, ширина, высота
-	walls[3] = { { 500,800,20,50 }, DARKGRAY,false };
-	walls[4] = { { 500,500,20,50 }, DARKGRAY,false };
+	walls[2] = { { 500,300,20,50 }, DARKGRAY,false }; // обычная вертикальная стена 
+	walls[3] = { { 500,800,20,50 }, DARKGRAY,false }; // обычная вертикальная стена
+	walls[4] = { { 500,500,20,50 }, DARKGRAY,false }; // обычная вертикальная стена
+	walls[5] = { { 950, 250, 40, 320 }, GRAY, false };   // Центральная преграда: нужно перекинуть дугой сверху или провести снизу
+	walls[6] = { { 700, 450, 350, 35 }, GRAY, false };   // Горизонтальный козырёк посередине: заставляет делать высокую дугу
+	walls[7] = { { 1250, 50, 45, 420 }, GRAY, false };   // Верхний «клык» от потолка: вынуждает нырять вниз и подниматься
+	walls[8] = { { 1250, 620, 45, 400 }, GRAY, false };  // Нижний «клык» от пола: окно для пролёта находится между y=470 и y=620
+	walls[9] = { { 1550, 200, 45, 650 }, GRAY, false };  // Щит перед гоблином с «окном» сверху/снизу (или заход с другой высоты)
 	//уровни
-	level stage[5] = {
-		{ { 1200, 400 } ,{} },
-		{ { 1600, 300 } ,{0,1 } },
-		{ { 1600, 300 } ,{0,1,2 } },
-		{ { 1400, 200 } ,{2,3 } },
-		{ { 1000, 500 } ,{2,3,4 } }
+	level stage[10] = {
+		{ { 1200, 400 } ,{} }, // 1
+		{ { 1600, 300 } ,{0,1 } }, // 2
+		{ { 1600, 300 } ,{0,1,2 } }, // 3
+		{ { 1400, 200 } ,{2,3 } }, // 4
+		{ { 1000, 500 } ,{2,3,4 } }, // 5
+		{ { 1450, 500 },{ 0, 1, 5 } },              // 6 
+		{ { 1500, 320 },{ 0, 1, 6 } },              // 7 
+		{ { 1600, 520 },{ 0, 1, 7, 8 } },           // 8 
+		{ { 1720, 350 },{ 0, 1, 5, 9 } },           // 9 
+		{ { 1750, 720 },{ 0, 1, 6, 7, 8, 9 } }      // 10 
+	
 	};
 	while (!WindowShouldClose()){
 		Vector2 mousepoint = GetMousePosition();
@@ -146,7 +157,7 @@ int main()
 				currentScreen = GAMEPLAY;
 				currentlevel = 0;
 				LoadLevel(currentlevel, stage, walls, goblinPos,
-					5, goblinAlive, isFlying, levelCompleted,
+					10, goblinAlive, isFlying, levelCompleted,
 					isTyping, letterCount, formula, trailCount, score);
 				}
 				
@@ -276,7 +287,7 @@ int main()
 
 				// Проверка столкновения со стеной
 
-				for (int i = 0; i < 5; i++) {
+				for (int i = 0; i < 10; i++) {
 					// Если стена активна И шарик пересекся с её прямоугольником
 					if (walls[i].isActive && CheckCollisionCircleRec(ballPos, currentBallRadius, walls[i].rect)) {
 						isFlying = false; // Шарик останавливается 
@@ -293,7 +304,7 @@ int main()
 				currentlevel++;         // Переходим на следующий уровень
 
 				// Если уровни закончились 
-				if (currentlevel >= 5) {
+				if (currentlevel >= 10) {
 					currentScreen = MENU; // Возвращаемся на первый (или можно выйти в меню)
 				}
 				else {
@@ -301,7 +312,7 @@ int main()
 					currentScreen = GAMEPLAY;
 					
 					LoadLevel(currentlevel, stage, walls, goblinPos,
-						5, goblinAlive, isFlying, levelCompleted,
+						10, goblinAlive, isFlying, levelCompleted,
 						isTyping, letterCount, formula, trailCount, score);
 				}
 			}
@@ -380,7 +391,7 @@ int main()
 				WHITE);
 
 			// рисуем стены
-			for (int i = 0; i < 5; i++) {
+			for (int i = 0; i < 10; i++) {
 				if (walls[i].isActive) {
 					DrawRectangleRec(walls[i].rect, walls[i].color);
 					DrawRectangleLinesEx(walls[i].rect, 3, BLACK); // Контур для красоты
